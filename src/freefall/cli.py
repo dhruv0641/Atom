@@ -22,6 +22,7 @@ DEFAULT_PING_MODELS = {
     "gemini": "gemini:gemini-3.1-flash-lite",
     "openrouter": "openrouter:google/gemini-3.1-flash-lite",
     "deepseek": "deepseek:deepseek-flash",
+    "nvidia": "nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b",
 }
 
 
@@ -95,6 +96,7 @@ def _key_vendor(spec: str) -> str | None:
         "openai-responses": "openai",
         "openai-realtime": "openai",
         "realtime": "openai",
+        "nvidia-nim": "nvidia",
         "qwen": "dashscope",
         "qwen-omni": "dashscope",
     }.get(vendor, vendor)
@@ -274,7 +276,14 @@ KEY_ENV_FOR = {
     "openrouter": "OPENROUTER_API_KEY",
     "deepseek": "DEEPSEEK_API_KEY",
     "vercel": "AI_GATEWAY_API_KEY",
+    "nvidia": "NVIDIA_API_KEY",
 }
+
+
+def _format_key_envs(envs: list[str]) -> str:
+    if len(envs) <= 3:
+        return " | ".join(envs)
+    return f"{envs[0]} | {envs[1]}..{envs[-1]}"
 
 # Freefall.app: provider names in Settings -> brain vendor. Keys live in the
 # login Keychain (service ai.freefall.app, account = env var name) and reach
@@ -333,7 +342,8 @@ def selected_key_report(cfg: Config, app_provider: str | None, app_key_saved: bo
     if key_vendor is None:
         lines.append(f"Selected model: {cfg.provider} (needs no key)")
     else:
-        env = " or ".join(cfg.key_envs.get(key_vendor, [])) or f"a {key_vendor} key"
+        envs = cfg.key_envs.get(key_vendor, [])
+        env = _format_key_envs(envs) if envs else f"a {key_vendor} key"
         src = cfg.api_key_source(key_vendor)
         lines.append(
             f"Selected model: {cfg.provider}. Its key {env} is available here (from ${src})."
@@ -632,13 +642,19 @@ def cmd_doctor(args) -> int:
         "gemini",
         "openrouter",
         "deepseek",
+        "nvidia",
         "vercel",
         "openai-compatible",
         "typesafe",
         "deepgram",
     ):
         src = cfg.api_key_source(vendor)
-        status = f"found in ${src}" if src else "missing (" + " | ".join(cfg.key_envs.get(vendor, [])) + ")"
+        if src:
+            count = len(cfg.api_keys(vendor))
+            extra = f" ({count} keys loaded)" if count > 1 else ""
+            status = f"found in ${src}{extra}"
+        else:
+            status = "missing (" + _format_key_envs(cfg.key_envs.get(vendor, [])) + ")"
         print(f"  {vendor:<18} {status}")
     print("\nLocal OpenAI-compatible servers:")
     local = asyncio.run(_local_servers(cfg))

@@ -34,6 +34,10 @@ DEFAULT_KEY_ENVS: dict[str, list[str]] = {
     "deepgram": ["DEEPGRAM_API_KEY"],
     "typesafe": ["TYPESAFE_API_KEY"],
     "dashscope": ["DASHSCOPE_API_KEY"],
+    "nvidia": [
+        "NVIDIA_API_KEY",
+        *[f"NVIDIA_API_KEY_{i}" for i in range(1, 11)],
+    ],
     # Bearer key of a dexter-server started with DEXTER_SERVER_KEY (optional).
     "dexter": ["FREEFALL_DEXTER_KEY"],
 }
@@ -49,6 +53,7 @@ DEFAULT_BASE_URLS: dict[str, str] = {
     "lmstudio": "http://localhost:1234/v1",
     "vllm": "http://localhost:8000/v1",
     "openai-compatible": "http://localhost:8000/v1",
+    "nvidia": "https://integrate.api.nvidia.com/v1",
     # Local Whisper server for speech-to-text (README: Voice that stays on your Mac). Loopback only:
     # audio/stt.py refuses any other host.
     "whisper-local": "http://127.0.0.1:8178/v1",
@@ -273,6 +278,17 @@ class Config:
     base_urls: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_BASE_URLS))
 
     # ---- secrets (never stored, read from env at call time) ----
+    def api_keys(self, vendor: str) -> list[tuple[str, str]]:
+        """All configured `(env_name, value)` pairs for `vendor` in priority order."""
+        seen: set[str] = set()
+        out: list[tuple[str, str]] = []
+        for name in self.key_envs.get(vendor, []):
+            value = os.environ.get(name)
+            if value and value not in seen:
+                seen.add(value)
+                out.append((name, value))
+        return out
+
     def api_key(self, vendor: str) -> str | None:
         for name in self.key_envs.get(vendor, []):
             value = os.environ.get(name)

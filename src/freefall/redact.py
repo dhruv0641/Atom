@@ -99,6 +99,8 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
     ),
     # OpenAI, OpenRouter, Anthropic, DashScope style: sk-..., sk-or-v1-..., sk-ant-...
     (re.compile(r"\bsk-[A-Za-z0-9_\-]{8,}"), MARK),
+    # NVIDIA NIM API keys: nvapi-...
+    (re.compile(r"\bnvapi-[A-Za-z0-9_\-]{8,}"), MARK),
     # Slack tokens: xoxb- (bot), xoxp- (user), xoxa-, xoxo-, xoxs-, xoxr-
     (re.compile(r"\bxox[abposr]-[A-Za-z0-9\-]{8,}"), MARK),
     # Vercel AI Gateway keys
